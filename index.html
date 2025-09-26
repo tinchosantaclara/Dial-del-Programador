@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Escape Room Digital – Frase Secreta</title>
+    <style>
+      :root {
+        --bg: #0f172a; /* slate-900 */
+        --card: #111827; /* gray-900 */
+        --muted: #94a3b8; /* slate-400 */
+        --ok: #22c55e; /* green-500 */
+        --warn: #f59e0b; /* amber-500 */
+        --bad: #ef4444; /* red-500 */
+        --accent: #38bdf8; /* sky-400 */
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu,
+          Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji",
+          "Segoe UI Emoji";
+        background: radial-gradient(
+            1000px 500px at 10% -10%,
+            #1f2937,
+            transparent
+          ),
+          linear-gradient(180deg, #0b1220, #0f172a);
+      }
+      .container {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 24px;
+        color: #e5e7eb;
+      }
+      .title {
+        font-size: clamp(28px, 4vw, 40px);
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        margin: 4px 0 8px;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0 0 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+      @media (min-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+      .card {
+        background: linear-gradient(180deg, #0b1220, #0b1220) padding-box,
+          linear-gradient(
+              145deg,
+              rgba(56, 189, 248, 0.3),
+              rgba(34, 197, 94, 0.25)
+            )
+            border-box;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+      }
+      .meta {
+        font-size: 0.9rem;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+      input[type="text"] {
+        flex: 1;
+        background: #0b1220;
+        border: 1px solid #1f2937;
+        color: #e5e7eb;
+        padding: 10px 12px;
+        border-radius: 10px;
+        outline: 0;
+      }
+      input[type="text"]::placeholder {
+        color: #64748b;
+      }
+      button {
+        background: linear-gradient(180deg, #1f8bd3, #2563eb);
+        border: 0;
+        color: white;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .hint {
+        margin-top: 10px;
+        color: #93c5fd;
+      }
+      .status {
+        margin-top: 10px;
+        font-weight: 700;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        background: #0b1220;
+        border: 1px solid #1f2937;
+        color: #cbd5e1;
+        font-size: 0.9rem;
+      }
+      .progress {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 16px 0;
+      }
+      .pill.done {
+        border-color: rgba(34, 197, 94, 0.5);
+        background: rgba(34, 197, 94, 0.08);
+        color: #bbf7d0;
+      }
+      .word {
+        font-weight: 800;
+        color: #facc15;
+      }
+      .footer {
+        margin-top: 20px;
+        color: #94a3b8;
+        font-size: 0.95rem;
+      }
+      .final {
+        background: linear-gradient(180deg, #0b1220, #0b1220) padding-box,
+          linear-gradient(
+              145deg,
+              rgba(250, 204, 21, 0.35),
+              rgba(56, 189, 248, 0.35)
+            )
+            border-box;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      }
+      .success {
+        display: none;
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 12px;
+        background: rgba(34, 197, 94, 0.12);
+        border: 1px solid rgba(34, 197, 94, 0.35);
+        color: #dcfce7;
+      }
+      .confetti {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .small {
+        font-size: 0.92rem;
+        color: #93c5fd;
+      }
+      code {
+        background: #0b1220;
+        border: 1px solid #1f2937;
+        padding: 2px 6px;
+        border-radius: 6px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="confetti" class="confetti"></canvas>
+    <div class="container">
+      <div>
+        <div class="pill">🎉 Escape Room Digital · Frase secreta</div>
+        <h1 class="title">¡Encontrá la llave del tesoro!</h1>
+        <!-- <p class="subtitle">Cada prueba revela una <span class="word">PALABRA</span>. Cuando completes todas, ingresá la frase final. 
+        Está pensado para equipos mixtos (1º–3º) y una duración de ~30–45 min.</p> -->
+        <p class="subtitle">
+          Cada prueba revela una <span class="word">PALABRA</span>. Cuando
+          completes todas, ingresá la frase final.
+        </p>
+      </div>
+
+      <!-- Progreso -->
+      <div class="progress" id="progress"></div>
+
+      <div class="grid" id="puzzles"></div>
+
+      <!-- Frase final -->
+      <div class="final" style="margin-top: 16px">
+        <h3>🔐 Frase final</h3>
+        <p class="meta">
+          Escribí la frase completa (palabras separadas por espacio, respetando
+          mayúsculas/minúsculas tal como se revelan).
+        </p>
+        <div class="row">
+          <input
+            type="text"
+            id="finalInput"
+            placeholder="Ej.: Escribe la frase secreta"
+            autocomplete="off"
+          />
+          <button id="checkFinal">Desbloquear</button>
+        </div>
+        <div id="finalStatus" class="status"></div>
+        <!-- <div id="success" class="success">🔓 <strong>¡Has descubierto la llave para encontrar el tesoro!</strong>
+        <br/>Buscá debajo del teclado del aula… o donde el profe haya escondido la sorpresa 😉</div> -->
+        <div id="success" class="success">
+          🔓
+          <strong>¡Has descubierto la llave para encontrar el tesoro!</strong>😉
+        </div>
+      </div>
+
+      <!-- <p class="footer">Sugerencia: imprimí tarjetas con pistas adicionales o escondé códigos QR en el aula. 
+      Podés editar las pruebas en el bloque <code>CONFIG</code> del script.</p> -->
+    </div>
+
+    <script>
+      /* ==========================
+   CONFIG – Editá a gusto
+   ========================== */
+      const CONFIG = {
+        // Orden y frase final (se arma con las palabras exactas de cada prueba)
+        targetPhrase: "TECLADO HOLA MONSTRUOS",
+        // Lista de pruebas (podés agregar/quitar)
+        puzzles: [
+          {
+            id: "p1",
+            title: "Adivinanza lógica (calentamiento)",
+            prompt: "Tengo teclas pero no abro puertas. ¿Qué soy?",
+            placeholder: "Respuesta…",
+            // Normalizá a MAYÚSCULAS en 'answer' para comparaciones exactas
+            answer: "TECLADO",
+            type: "plain",
+            hint: "Está justo enfrente tuyo…",
+            revealWord: "TECLADO",
+          },
+          {
+            id: "p2",
+            title: "Binario → ASCII",
+            prompt: "Convertí el binario a texto:",
+            code: "01001000 01101111 01101100 01100001",
+            placeholder: "Texto en claro…",
+            answer: "HOLA",
+            type: "plain",
+            hint: "Usá una tabla ASCII o un conversor propio.",
+            revealWord: "HOLA",
+          },
+          {
+            id: "p3",
+            title: "ROT13",
+            prompt: "Descifrá este texto en ROT13:",
+            code: "Zbafgref",
+            placeholder: "Texto en claro…",
+            answer: "MONSTRUOS",
+            type: "rot13",
+            hint: "Recordá: rotar 13 posiciones en el alfabeto.",
+            revealWord: "MONSTRUOS",
+          },
+        ],
+      };
+
+      /* ==========================
+   Utilidades
+   ========================== */
+      const $ = (sel, ctx = document) => ctx.querySelector(sel);
+      const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+
+      function toCaps(s) {
+        return (s || "").trim().replace(/\s+/g, " ").toUpperCase();
+      }
+
+      function rot13(s = "") {
+        const a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        const b = "NOPQRSTUVWXYZABCDEFGHIJKLMnopqrstuvwxyzabcdefghijklm";
+        return s.replace(/[A-Za-z]/g, (c) => b[a.indexOf(c)]);
+      }
+
+      /* ==========================
+   Render de pruebas
+   ========================== */
+      const puzzlesEl = $("#puzzles");
+      const progressEl = $("#progress");
+
+      const state = {
+        solved: new Set(),
+        revealedWords: [],
+      };
+
+      function renderProgress() {
+        progressEl.innerHTML = CONFIG.puzzles
+          .map((p) => {
+            const done = state.solved.has(p.id) ? "done" : "";
+            return `<span class="pill ${done}">${
+              state.solved.has(p.id) ? "✔️" : "⏳"
+            } ${p.title}</span>`;
+          })
+          .join("");
+      }
+
+      function renderPuzzles() {
+        puzzlesEl.innerHTML = "";
+        CONFIG.puzzles.forEach((p, i) => {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `
+      <h3>${i + 1}. ${p.title}</h3>
+      <p class="meta">${p.prompt}</p>
+      ${
+        p.code
+          ? `<pre style="background:#0b1220;border:1px solid #1f2937;color:#93c5fd;padding:10px;border-radius:10px;overflow:auto">${p.code}</pre>`
+          : ""
+      }
+      <div class="row">
+        <input type="text" id="in-${p.id}" placeholder="${
+            p.placeholder || "Respuesta…"
+          }" autocomplete="off" />
+        <button id="btn-${p.id}">Verificar</button>
+      </div>
+      <div id="st-${p.id}" class="status"></div>
+      <div class="hint small">💡 Pista: ${
+        p.hint || "Pensá en voz alta con tu equipo."
+      }</div>
+    `;
+          puzzlesEl.appendChild(card);
+
+          $("#btn-" + p.id, card).addEventListener("click", () =>
+            checkPuzzle(p, card)
+          );
+          $("#in-" + p.id, card).addEventListener("keydown", (e) => {
+            if (e.key === "Enter") $("#btn-" + p.id, card).click();
+          });
+        });
+        renderProgress();
+      }
+
+      function checkPuzzle(p, card) {
+        const input = toCaps($("#in-" + p.id, card).value);
+        let expected = p.answer;
+        if (p.type === "rot13") {
+          // Acepta si el usuario escribe el texto ya decodificado correcto (CONFIG.answer)
+          // También aceptamos si ingresa el texto cifrado que, al aplicar ROT13, coincide.
+          const alt = toCaps(rot13(input));
+          if (input === toCaps(expected) || alt === toCaps(expected)) {
+            solve(p, card);
+            return;
+          }
+        } else {
+          if (input === toCaps(expected)) {
+            solve(p, card);
+            return;
+          }
+        }
+        const st = $("#st-" + p.id, card);
+        st.textContent = "❌ Ups, todavía no. Probá otra vez.";
+        st.className = "status bad";
+      }
+
+      function solve(p, card) {
+        if (state.solved.has(p.id)) return;
+        state.solved.add(p.id);
+        state.revealedWords.push(p.revealWord);
+        const st = $("#st-" + p.id, card);
+        st.innerHTML = `✔️ Correcto. Palabra revelada: <span class="word">${p.revealWord}</span>`;
+        st.className = "status ok";
+        $("#btn-" + p.id, card).disabled = true;
+        $("#in-" + p.id, card).disabled = true;
+        renderProgress();
+      }
+
+      /* ==========================
+   Frase final
+   ========================== */
+      $("#checkFinal").addEventListener("click", () => {
+        const attempt = toCaps($("#finalInput").value);
+        const target = toCaps(CONFIG.targetPhrase);
+        const finalStatus = $("#finalStatus");
+        if (attempt === target) {
+          finalStatus.textContent = "✔️ ¡Frase correcta!";
+          finalStatus.className = "status ok";
+          $("#success").style.display = "block";
+          launchConfetti();
+        } else {
+          finalStatus.textContent =
+            "❌ Aún no coincide. Revisá el orden y las mayúsculas.";
+          finalStatus.className = "status bad";
+        }
+      });
+
+      /* ==========================
+   Confetti minimalista (sin dependencias)
+   ========================== */
+      const cvs = document.getElementById("confetti");
+      const ctx = cvs.getContext("2d");
+      let W,
+        H,
+        parts = [];
+      let running = false;
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        cvs.width = W;
+        cvs.height = H;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+      function initParts() {
+        parts = Array.from({ length: 160 }).map(() => ({
+          x: Math.random() * W,
+          y: -10 - Math.random() * H,
+          s: 2 + Math.random() * 4,
+          v: 1 + Math.random() * 2.5,
+          a: Math.random() * Math.PI * 2,
+        }));
+      }
+      function step() {
+        if (!running) return;
+        ctx.clearRect(0, 0, W, H);
+        parts.forEach((p) => {
+          p.y += p.v;
+          p.x += Math.sin(p.a) * 0.8;
+          p.a += 0.05;
+          if (p.y > H + 10) {
+            p.y = -10;
+            p.x = Math.random() * W;
+          }
+          ctx.fillStyle = `hsl(${(p.x + p.y) % 360},100%,60%)`;
+          ctx.fillRect(p.x, p.y, p.s, p.s * 0.6);
+        });
+        requestAnimationFrame(step);
+      }
+      function launchConfetti() {
+        initParts();
+        running = true;
+        let t = 0;
+        step();
+        clearTimeout(window.__confettiT);
+        window.__confettiT = setTimeout(() => {
+          running = false;
+          ctx.clearRect(0, 0, W, H);
+        }, 5000);
+      }
+
+      // Render inicial
+      renderPuzzles();
+    </script>
+  </body>
+</html>
